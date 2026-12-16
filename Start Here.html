@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech noise suppressor · MATLAB workbook</title>
+<style>
+body{max-width:48rem;margin:3rem auto;padding:0 1.2rem 6rem;color:#183444;background:#fafbf8;font:17px/1.65 system-ui}h1,h2,h3{line-height:1.25}h1{font-size:2.4rem}h2{margin-top:3rem;border-top:2px solid #aecbc5;padding-top:1.2rem}a,summary,b{color:#006658}pre,aside,details{background:#e6f3ef;padding:1rem;border-radius:8px}pre{overflow:auto;background:#122f3b;color:#e6ffed}code{font-size:.94em}summary{cursor:pointer}li{margin-bottom:.65rem}nav a{display:inline-block;margin-right:1rem}small{font-weight:700;letter-spacing:.13em;color:#007567} @media print{pre{white-space:pre-wrap;color:black}h2{break-after:avoid}}
+</style><body>
+<small>MATLAB / SIGNAL PROCESSING</small>
+<h1>Clean up a noisy voice recording</h1>
+<p>Build a command that saves a cleaned WAV, two comparable spectrograms and a measurement table. Aim for at least 6 dB less background power in a pause. Listen for quiet words that disappear along with the noise.</p>
+<nav><a href="#setup">Setup</a><a href="#s1">Inspect</a><a href="#s2">Rebuild</a><a href="#s3">Suppress</a><a href="#s4">Tune</a><a href="#s5">Evaluate</a><a href="#s6">Export</a><a href="#lab">Quality lab</a></nav>
+<h2 id="setup">0 · Prepare MATLAB</h2>
+<ol><li>Open MATLAB Desktop. Set Current Folder to the <b>Setup</b> folder beside this guide. Enter the following in the Command Window.</li></ol>
+<pre>prepareProject
+pwd
+which noiseGain</pre>
+<p>Look for two recordings at 22,050 Hz and the word Ready. Both paths should end in Work or point inside it. Keep Work as Current Folder while learning. Avoid adding the whole project to the MATLAB path because Answers contains functions with the same names.</p>
+<aside><b>Where to write.</b> Edit files in Work and record your observations in <a href="Work/Notes.txt">Notes.txt</a>. When stuck, compare the matching file in Answers or read the <a href="Answers/Answer%20Key.txt">answer key</a>. To see the finished demo, set Current Folder to Answers and enter <code>out = runDemo()</code>. Switch back to Work afterward.</aside>
+<h2 id="s1">1 · Inspect the recording (3 hours)</h2>
+<pre>edit inspectRecording</pre>
+<ol><li>Click Run. Inspect the waveform. Enter <code>sound(x,fs)</code> and note when the voice begins and when it repeats more quietly.</li>
+<li>In section 3 replace the two empty brackets with expressions. Select the first two seconds of <code>x</code> using the sample rate <code>fs</code>. Sample 1 is at time zero. How many samples do you need?</li>
+<li>Compute the mean of the squared samples using <code>.^2</code>. For the vector [1 -1], the mean is zero and the mean square is one. Save and click Run again.</li>
+<li>Expect opening power near 0.00237. The pause at 2.1–2.8 seconds is about 0.16 dB louder. This compares two parts of the input. No suppression has happened yet.</li></ol>
+<p>Both supplied clips start with three seconds of simulated background. Each contains a different speech passage, a pause and a quieter repeat. Reserve evaluation.wav for stage 5. The clean versions are only for scoring.</p>
+<p>For a real test, record two 20–30 second WAVs with a steady fan. Start with three seconds of fan alone, speak, pause, then speak quietly. Keep the microphone fixed. Save as room1.wav and room2.wav in Resources and write down both middle pauses.</p>
+<pre>firstLook</pre>
+<p>Run all three sections of firstLook.m in order. Section 1 shows amplitude over time. Section 2 checks reconstruction. Section 3 shows time left to right, frequency bottom to top, and power by color. Listen using the command below. Identify where speech begins and which horizontal bands persist during pauses. Sketch or save the plot. Change practice.wav to room1.wav in a copy of the script for your recording; use its first channel if stereo (<code>x=x(:,1);</code> immediately after audioread).</p>
+<pre>sound(x,fs)</pre>
+<h2 id="s2">2 · Take a waveform apart and put it back (4 hours)</h2><p>Open processFrames.m. Each column of <code>frames</code> holds about 32 ms. Neighboring columns overlap by half a frame. A smooth window reduces discontinuities at the ends. Run section 2 of firstLook and confirm <code>maxError &lt; 1e-10</code>. Set a breakpoint at <code>X = fft(frames.*w)</code> by clicking the line margin. Rerun section 2, inspect <code>size(frames)</code>, <code>N</code> and <code>H</code>, then press Continue. Each column becomes one spectrum.</p><p>For your implementation exercise, save a copy as <code>myFrames.m</code> and change its function name to myFrames. Rebuild the output loop yourself: start two zero vectors, add each windowed inverse-FFT column at its original sample positions, add the squared window at those positions in the second vector, then divide the sums. Change the call in a copy of firstLook to myFrames and repeat the test. Explain why dividing by the accumulated window weights restores the input level. The supplied processFrames remains available for later stages.</p>
+<h2 id="s3">3 · Build your suppressor (5 hours)</h2><p>In Work enter <code>edit noiseGain</code>. This is the function you implement. Initially it returns 1 everywhere, so the input passes through. Run the baseline command below. A new WAV appears in Work and the pause reduction should be 0 dB. Use a fresh output name for each export.</p>
+<pre>suppressNoise('../Resources/practice.wav','baseline.wav',[2.1 2.8])</pre>
+<p><code>P</code> is measured power at each frequency and time. <code>noisePower</code> averages power at each frequency over frames entirely inside the first two seconds. The later interval [2.1 2.8] is reserved for checking the result. In noiseGain, replace the unity-gain line. Estimate the fraction of observed power belonging to speech by subtracting strength times estimated noise power from observed power, then dividing by observed power. Guard division by zero. Limit the surviving power fraction to at least 0.01. Take its square root to convert power fraction to amplitude gain. The supplied engine multiplies the original complex FFT by that real gain so it keeps the phase.</p>
+<details><summary>Show the two MATLAB lines if stuck</summary><pre>fraction = 1 - strength*noisePower./max(P,eps);
+G = sqrt(max(0.01,fraction));</pre></details>
+<p>Save noiseGain.m. Enter <code>checkMyGain(3)</code> in the Command Window. A passing check means your gain formula handles silence and noise-free bins. If it fails, use the message to debug your formula.</p><pre>suppressNoise('../Resources/practice.wav','firstClean.wav',[2.1 2.8],1.5,0)
+compareSpeech('../Resources/practice.wav','firstClean.wav',[3.1 5])</pre><p>You hear the original speech, half a second of silence, then the processed speech. The helper matches the levels across your selected speech interval. Read the printed pause reduction and listen for changes to the words.</p>
+<h2 id="s4">4 · Tune strength and smoothing (5 hours)</h2><p>In Work/noiseGain.m, after computing G, update each column starting with column 2. Use <code>memory</code> times the previous smoothed column plus <code>(1-memory)</code> times the current column. Save your changes and run <code>checkMyGain(4)</code>. Then try strength values 0.6, 1.5 and 2.5 at memory 0.4. Then hold strength at 1.5 and compare memory 0 and 0.8. Give each WAV a distinct name. The reference code in <a href="Answers/referenceGain.m">referenceGain.m</a> shows the complete rule if needed.</p><p>Compare the same phrase in each file. Listen especially to quiet consonants, watery or musical tones, and changes in the background between words. For each setting record strength, memory, pause reduction in dB, one speech observation and one artifact. Choose a setting and explain your choice before opening the evaluation recording.</p>
+<pre>stats = suppressNoise('../Resources/practice.wav','trial01.wav',[2.1 2.8],0.6,0.4)
+compareSpeech('../Resources/practice.wav','trial01.wav',[6.8 8.7])</pre>
+<p>Repeat with a fresh name and the next pair in Notes.txt. If you want clean-reference scores, do parts 1–3 of the <a href="#lab">quality lab</a> now. Freeze your choice before stage 5.</p>
+<h2 id="s5">5 · Evaluate on new speech (4 hours)</h2><pre>suppressNoise('../Resources/evaluation.wav','evalClean.wav',[2.1 2.8],1.5,0.4)
+compareSpeech('../Resources/evaluation.wav','evalClean.wav',[3.1 5])</pre><p>For the quieter second phrase, repeat compareSpeech with <code>[6.8 8.7]</code> on the bundled clips. Substitute the settings you selected. With the reference rule and shown settings, the bundled evaluation pause drops by about 12 dB. The target is at least 6 dB while the quiet phrase remains understandable. The printed reduction compares power before and after processing, before any export scaling. exportScale of 1 means the saved WAV uses that same level. A quiet pause alone cannot tell you whether speech survived.</p><p>Repeat on room2.wav if available, using its actual pause times (for example [12 13] only if you verified there is no speech there). Listen to the quiet sentence with compareSpeech, using that sentence's times. An unexpected result is worth reporting. Record the measured reduction, which words changed, and whether the background stayed steady.</p>
+<h2 id="s6">6 · Package the demo (3 hours)</h2>
+<pre>edit runDemo</pre>
+<ol><li>Complete the five comments in Work/runDemo.m. Create a new output directory on each run. Use the settings you selected and the verified pause.</li>
+<li>Use firstLook.m as a plotting example. Compute the peak power from the original, then use the same <code>clim</code> limits for both panels. Label time, frequency and power. Save the figure with <code>exportgraphics</code>.</li>
+<li>Save the pause reduction, export scale, strength and memory in measurements.csv. Run the following from Work in a fresh session.</li></ol>
+<pre>out = runDemo()
+dir(out)</pre>
+<p>Check that the directory contains a WAV, a PNG and a CSV. Record one audible limitation. Compare with Answers/runDemo.m if a step fails.</p>
+<h2 id="lab">7 · Optional speech quality lab</h2>
+<p>Allow 3–5 hours after Stage 4. Start in Work. The clean WAVs in Resources contain the original speech at the same level and timing as the noisy clips. Use them only for scoring. Your suppressor gets the noisy input alone.</p>
+<h3>1 · Predict the winner</h3>
+<p>Run both checks below. If either fails, finish the corresponding workbook exercise. Predict which setting will produce the quietest pause and which will best preserve the quieter repeat. Write your predictions before running the sweep.</p>
+<pre>checkMyGain(3)
+checkMyGain(4)
+p = scoreSpeech('practice');</pre>
+<p>Row 1 is the untreated baseline. Higher PauseDrop means less background in the pause. The last two columns measure signal-to-distortion ratio (SDR). Higher values mean the output waveform is closer to the clean recording. Residual noise and altered speech both count as errors. Listen to judge intelligibility.</p>
+<h3>2 · Calculate one score yourself</h3>
+<p>Open Work/myScore.m. Write a function taking two equal-length columns, target and output. Subtract target from output, divide the Euclidean norm of target by the norm of that difference, then take 20 times log10 of the ratio. Use max(eps,...) on the denominator. Test the result below. Half amplitude should give about 6.02 dB.</p>
+<pre>myScore([1;-1],[0.5;-0.5])</pre>
+<p>Open scoreSpeech.m. Find where the second phrase begins. Explain why its starting index includes four seconds of pauses. In a copy of the function, replace the quiet score calculation with your function and check that the column agrees.</p>
+<h3>3 · Make the tradeoff visible</h3>
+<pre>scatter(p.PauseDrop_dB,p.QuietSDR_dB,'filled')
+text(p.PauseDrop_dB,p.QuietSDR_dB,string((1:height(p))'),'VerticalAlignment','bottom')
+xlabel('Pause reduction (dB)')
+ylabel('Quiet phrase SDR (dB)')</pre>
+<p>Among settings reaching 6 dB pause reduction, choose the highest quiet SDR. Compare it with the strongest suppression. If both select the same row, compare with strength 1.5 and memory 0.4 instead. Export both with suppressNoise using their strength and memory values. Use compareSpeech with [6.8 8.7] on each. Write down one audible difference and freeze your choice.</p>
+<h3>4 · Check the frozen choice on evaluation speech</h3>
+<pre>e = scoreSpeech('evaluation');
+writetable(e,'myEvaluation.csv')</pre>
+<p>Keep your original choice even if another row scores higher. Subtract the first row’s quiet SDR from your selected row’s quiet SDR. Did the improvement carry over? Save your plot, chosen settings, measured improvement and one listening observation. For a real recording with no clean reference, report pause reduction and the words you can hear. A clean-reference SDR requires a matching original.</p>
+
+<h2>When something goes wrong</h2>
+<ul><li>Missing file or wrong function? Set Current Folder to Setup and run <code>prepareProject</code> again. Check <code>which noiseGain</code>.</li>
+<li>Zero reduction is expected before stage 3. Afterward, save your edits and check the gain function.</li>
+<li>Output already exists? Use a fresh filename. If evaluation CSV files matter, choose a new CSV name before repeating the lab.</li>
+<li>Speech fades? Check for speech in the first two seconds and reduce subtraction strength.</li></ul>
+<a href="#setup">Back to setup</a></body></html>

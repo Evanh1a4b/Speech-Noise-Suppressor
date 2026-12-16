@@ -1,5 +1,27 @@
 # Speech Noise Suppressor project plan
 
+## Goal and setup
+
+Build a one-command MATLAB demo that lowers pause power by at least 6 dB while preserving quiet speech. Budget 24 hours for the six stages and another 3–5 hours for the optional lab. Follow [Start Here](Start%20Here.html) for commands and hints.
+
+Set MATLAB Current Folder to Setup and run `prepareProject`. Work in Work and log observations in Notes.txt. Use Answers for comparisons. The supplied recordings need no regeneration.
+
+## Files by stage
+
+| Stage | Tasks in Work | Evidence |
+| --- | --- | --- |
+| 1 | Complete inspectRecording.m, then run firstLook.m. | Opening power, pause comparison, waveform and spectrogram |
+| 2 | Rebuild the overlap-add loop in a copy of processFrames.m named myFrames.m. Rename its function too. | Reconstruction error and explanation of squared weights |
+| 3 | Implement the power subtraction and amplitude floor in noiseGain.m. Run checkMyGain(3). | Baseline and processed practice WAVs from suppressNoise |
+| 4 | Add smoothing, run checkMyGain(4) and compare five exports with compareSpeech. | Completed log and frozen parameter pair |
+| 5 | Process evaluation.wav once with the selected pair. Repeat on room2.wav when available. | Pause reduction and listening notes for each recording |
+| 6 | Complete runDemo.m. | Reproducible WAV, PNG and CSV with settings |
+| Optional | Complete myScore.m and compare against scoreSpeech.m. | Plot quiet SDR against pause reduction and report the change from baseline |
+
+## Bundled experiment
+
+Each noisy recording starts with three seconds of background. Estimate the noise spectrum from the first two seconds. Measure a separate pause at 2.1–2.8 seconds. Listen at 3.1–5.0 seconds and 6.8–8.7 seconds. Use practice.wav for tuning and evaluation.wav for the final test. Keep the clean references out of the suppression algorithm. If using the optional lab for selection, score practice before stage 5 and evaluate only after saving your choice.
+
 ## Recording protocol
 
 Record two 20–30 second WAV clips with a fan running. Begin with three seconds of room noise, speak normally, pause again, then repeat a sentence quietly. Keep the microphone position fixed within each recording. Record the timestamps of the second pause and quiet sentence. Tune on the first clip and reserve the second for evaluation.
