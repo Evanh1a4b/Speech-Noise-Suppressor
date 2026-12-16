@@ -1,7 +1,0 @@
-Opening power is about 0.0023663. The later pause is 0.16 dB higher before processing. See inspectRecording.m.
-Stage 1: On both bundled clips the noise-only opening lasts three seconds. The low horizontal bands persist during that opening. Speech produces time-varying bands.
-Stage 2: A unity gain leaves all complex FFT coefficients unchanged. The two overlapping windows contribute squared weights. Dividing by the accumulated weights gives the original samples to roundoff.
-Stage 3: referenceGain.m contains the gain calculation. A floor of 0.01 in power means a minimum amplitude gain of 0.1.
-Stage 4: Increasing strength can suppress weak consonants along with noise. Greater memory makes gain changes slower. Pick a setting after comparing the same speech interval at matched levels.
-Stage 5: At strength 1.5 and memory 0.4, the reference evaluation clip gives about 12 dB reduction in the 2.1-2.8 second pause. Listening observations depend on the signal and listener.
-Stage 6: Answers/runDemo.m exports the WAV, measurement table and matched-scale spectrograms. Use compareSpeech to listen. For a personal recording, choose a verified pause outside the opening two seconds.

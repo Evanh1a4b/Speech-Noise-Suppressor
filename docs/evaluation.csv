@@ -1,2 +1,0 @@
-source,sampleRate,samples,strength,memory,powerFloor,pauseStart,pauseEnd,pauseReductionDb,inputSDR,outputSDR,improvementDb,exportScale
-evaluation.wav,22050,198234,1.5,0.4,0.005,2.1,2.8,12.4954815308365,-2.27690520058225,5.28607315279833,7.56297835338058,1
